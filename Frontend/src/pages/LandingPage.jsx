@@ -1,4 +1,28 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { dashboardForRole, getSession, login, saveSession } from "../auth.js";
+
 function LandingPage() {
+  const navigate = useNavigate();
+  const session = getSession();
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState("");
+
+  async function startDemo() {
+    setDemoLoading(true);
+    setDemoError("");
+    try {
+      const data = await login("demo@proma.app", "owner");
+      saveSession(data);
+      localStorage.setItem("demoMode", "true");
+      navigate("/app/overview?demo=true");
+    } catch (error) {
+      setDemoError(error.message);
+    } finally {
+      setDemoLoading(false);
+    }
+  }
+
   return (
     <div className="landing-page">
       <section className="hero" id="home">
@@ -27,9 +51,25 @@ function LandingPage() {
             <a href="#services">Services</a>
             <a href="#about">About</a>
           </nav>
-          <a className="header-cta" href="#services">
-            Explore PROMA
-          </a>
+          <div className="header-actions">
+            {session ? (
+              <Link
+                className="header-cta"
+                to={dashboardForRole(session.user.role)}
+              >
+                Go to Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link className="header-login" to="/login">
+                  Sign In
+                </Link>
+                <Link className="header-cta" to="/signup">
+                  Get Started
+                </Link>
+              </>
+            )}
+          </div>
         </header>
 
         <main className="hero-content">
@@ -43,14 +83,43 @@ function LandingPage() {
             together in one clear experience.
           </p>
           <div className="hero-actions">
-            <a className="button button-primary" href="#services">
-              Discover the platform
+            {session ? (
+              <Link
+                className="button button-primary"
+                to={dashboardForRole(session.user.role)}
+              >
+                Go to Dashboard
+                <span aria-hidden="true">↗</span>
+              </Link>
+            ) : (
+              <Link className="button button-primary" to="/signup">
+                Get Started
+                <span aria-hidden="true">↗</span>
+              </Link>
+            )}
+            {!session && (
+              <Link className="button button-secondary" to="/login">
+                Sign In
+              </Link>
+            )}
+            {!session && (
+              <button
+                className="button button-demo"
+                type="button"
+                onClick={startDemo}
+                disabled={demoLoading}
+              >
+                {demoLoading ? "Opening demo…" : "Try Live Demo"}
+              </button>
+            )}
+          </div>
+          {demoError && <p className="landing-error">{demoError}</p>}
+          {!session && (
+            <a className="landing-explore" href="#services">
+              Explore PROMA
               <span aria-hidden="true">↗</span>
             </a>
-            <a className="button button-secondary" href="#about">
-              Why PROMA
-            </a>
-          </div>
+          )}
         </main>
 
         <div className="hero-footer">
