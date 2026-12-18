@@ -1,0 +1,36 @@
+module.exports = {
+  name: 'Unit',
+  idPrefix: 'unit',
+  required: ['propertyId', 'number', 'rent', 'deposit', 'status'],
+  fields: [
+    'id',
+    'propertyId',
+    'number',
+    'rent',
+    'deposit',
+    'area',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ],
+  seed: [
+    {
+      id: 'unit_1',
+      propertyId: 'prop_1',
+      number: 'A-101',
+      rent: 28000,
+      deposit: 56000,
+      area: '1120 sq ft',
+      status: 'Occupied',
+    },
+    {
+      id: 'unit_2',
+      propertyId: 'prop_1',
+      number: 'A-102',
+      rent: 32000,
+      deposit: 64000,
+      area: '1280 sq ft',
+      status: 'Occupied',
+    },
+  ],
+}

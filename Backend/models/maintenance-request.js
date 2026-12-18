@@ -1,0 +1,33 @@
+module.exports = {
+  name: 'MaintenanceRequest',
+  idPrefix: 'maint',
+  required: ['unitId', 'tenantId', 'category', 'priority', 'status'],
+  fields: [
+    'id',
+    'unitId',
+    'tenantId',
+    'vendorId',
+    'category',
+    'priority',
+    'status',
+    'cost',
+    'description',
+    'photos',
+    'createdAt',
+    'updatedAt',
+  ],
+  seed: [
+    {
+      id: 'maint_1',
+      unitId: 'unit_2',
+      tenantId: 'usr_tenant',
+      vendorId: 'usr_vendor',
+      category: 'Plumbing',
+      priority: 'high',
+      status: 'assigned',
+      cost: 0,
+      description: 'Water leakage in kitchen',
+      photos: [],
+    },
+  ],
+}

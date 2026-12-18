@@ -1,0 +1,33 @@
+module.exports = {
+  name: 'Lease',
+  idPrefix: 'lease',
+  required: ['unitId', 'tenantId', 'start', 'end', 'rent', 'deposit', 'status'],
+  fields: [
+    'id',
+    'unitId',
+    'tenantId',
+    'start',
+    'end',
+    'rent',
+    'deposit',
+    'status',
+    'escalationClause',
+    'terms',
+    'createdAt',
+    'updatedAt',
+  ],
+  seed: [
+    {
+      id: 'lease_1',
+      unitId: 'unit_1',
+      tenantId: 'usr_tenant',
+      start: '2026-01-01',
+      end: '2026-12-31',
+      rent: 28000,
+      deposit: 56000,
+      status: 'active',
+      escalationClause: null,
+      terms: 'Standard residential lease',
+    },
+  ],
+}
