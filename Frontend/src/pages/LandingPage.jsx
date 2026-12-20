@@ -12,7 +12,7 @@ function LandingPage() {
     setDemoLoading(true);
     setDemoError("");
     try {
-      const data = await login("demo@proma.app", "owner");
+      const data = await login("demo@proma.app", "demo123", "owner");
       saveSession(data);
       localStorage.setItem("demoMode", "true");
       navigate("/app/overview?demo=true");

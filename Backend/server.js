@@ -3,23 +3,24 @@ const express = require('express')
 const cors = require('cors')
 const jwt = require('jsonwebtoken')
 const { createModels } = require('./models')
+const authRoutes = require('./routes/authRoutes')
 const app = express()
 const port = process.env.PORT || 4000
-const secret = process.env.JWT_SECRET || 'development-only-change-me'
+
+const secret = process.env.JWT_SECRET
+if (!secret) {
+  throw new Error('JWT_SECRET is missing from your .env file')
+}
+
+
 app.use(cors())
 app.use(express.json())
+
 const models = createModels()
 const valid = (body, fields) => fields.every((field) => body[field] !== undefined && body[field] !== '')
 const audit = (action, entity) => console.info(`[audit] ${new Date().toISOString()} ${action} ${entity}`)
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'homewise-api' }))
-app.post('/api/auth/signup', (req, res) => {
-  const { name, email, password, role = 'owner' } = req.body
-  if (!valid(req.body, ['name', 'email', 'password'])) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Name, email and password are required' } })
-  if (!['owner', 'tenant'].includes(role)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid account type' } })
-  const user = models.users.create({ name, email, role })
-  res.status(201).json({ data: { user, accessToken: jwt.sign(user, secret, { expiresIn: '15m' }), refreshToken: jwt.sign({ sub: user.id }, secret, { expiresIn: '7d' }) } })
-})
-app.post('/api/auth/login', (req, res) => { const { email, role = 'owner' } = req.body; if (!email) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Email is required' } }); const user = { id: 'usr_demo', name: 'Aman Kumar', email, role }; res.json({ data: { user, accessToken: jwt.sign(user, secret, { expiresIn: '15m' }), refreshToken: jwt.sign({ sub: user.id }, secret, { expiresIn: '7d' }) } }) })
+app.use('/api/auth', authRoutes)
 function authorize(...roles) { return (req, res, next) => { try { const token = req.headers.authorization?.replace('Bearer ', ''); req.user = jwt.verify(token, secret); if (roles.length && !roles.includes(req.user.role)) return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Insufficient permission' } }); next() } catch { res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Valid access token required' } }) } } }
 function resource(name, modelName, required = [], createOverrides = () => ({})) {
   const model = models[modelName]
@@ -53,5 +54,11 @@ app.get('/api/dashboard', authorize('owner', 'manager', 'admin'), (_req, res) =>
   } })
 })
 app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }))
-app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } }) })
+app.use((err, _req, res, _next) => {
+  console.error(err)
+  const status = err.status || 500
+  const code = err.code || 'INTERNAL_ERROR'
+  const message = status === 500 ? 'Something went wrong' : err.message
+  res.status(status).json({ error: { code, message } })
+})
 app.listen(port, () => console.log(`Homewise API listening on http://localhost:${port}`))

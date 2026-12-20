@@ -44,10 +44,10 @@ async function request(path, options = {}) {
   return body;
 }
 
-export function login(email, role) {
+export function login(email, password, role) {
   return request("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, role }),
+    body: JSON.stringify({ email, password, role }),
   }).then((body) => body.data);
 }
 

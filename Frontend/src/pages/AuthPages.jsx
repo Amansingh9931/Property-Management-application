@@ -30,7 +30,7 @@ export function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const data = await login(form.email, form.role);
+      const data = await login(form.email, form.password, form.role);
       saveSession(data);
       navigate(dashboardForRole(data.user.role), { replace: true });
     } catch (err) {
