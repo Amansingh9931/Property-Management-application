@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <g id="proma-icon" transform="translate(0, 56)" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left Building -->
+    <path d="M 76 176 L 76 106 L 122 82 L 134 88 L 134 118" stroke-width="5" />
+    <line x1="100" y1="93.5" x2="100" y2="176" stroke-width="4.5" />
+    <line x1="122" y1="82" x2="122" y2="126" stroke-width="4.5" />
+
+    <!-- Center Tall Building -->
+    <path d="M 122 82 L 122 48 L 162 26 L 162 101" stroke-width="5" />
+    <path d="M 162 26 L 194 44 L 194 122" stroke-width="5" />
+    <line x1="173" y1="32.2" x2="173" y2="108" stroke-width="4.5" />
+    <line x1="184" y1="38.4" x2="184" y2="115" stroke-width="4.5" />
+
+    <!-- Right Building -->
+    <path d="M 200 126 L 200 86 L 244 108 L 244 176" stroke-width="5" />
+
+    <!-- Foreground House -->
+    <path d="M 105 143 L 160 107 L 215 143" stroke-width="3.5" />
+    <path d="M 112 150 L 160 118 L 208 150" stroke-width="5.5" />
+    <line x1="124" y1="142" x2="124" y2="177" stroke-width="5" />
+    <line x1="196" y1="142" x2="196" y2="177" stroke-width="5" />
+
+    <!-- House 2x2 Window -->
+    <g fill="#FFFFFF" stroke="none">
+      <rect x="148" y="146" width="10" height="10" rx="1.2" />
+      <rect x="162" y="146" width="10" height="10" rx="1.2" />
+      <rect x="148" y="160" width="10" height="10" rx="1.2" />
+      <rect x="162" y="160" width="10" height="10" rx="1.2" />
+    </g>
+
+    <!-- Tapered Base Horizon Lines -->
+    <g fill="#FFFFFF" stroke="none">
+      <path d="M 28 180 Q 76 174 126.5 174 L 126.5 180 Z" />
+      <path d="M 292 180 Q 244 174 193.5 174 L 193.5 180 Z" />
+    </g>
+  </g>
+</svg>
