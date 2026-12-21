@@ -1,10 +1,26 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
+const REQUEST_TIMEOUT_MS = 12000;
+
+function tokenExpiresAt(token) {
+  try {
+    const payload = token.split(".")[1];
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = JSON.parse(atob(normalized));
+    return Number(decoded.exp) * 1000;
+  } catch {
+    return 0;
+  }
+}
 
 export function getSession() {
   try {
     const token = localStorage.getItem("accessToken");
     const user = JSON.parse(localStorage.getItem("user") || "null");
-    return token && user ? { token, user } : null;
+    if (!token || !user || tokenExpiresAt(token) <= Date.now()) {
+      clearSession();
+      return null;
+    }
+    return { token, user };
   } catch {
     localStorage.removeItem("accessToken");
     localStorage.removeItem("user");
@@ -21,22 +37,44 @@ export function clearSession() {
   localStorage.removeItem("accessToken");
   localStorage.removeItem("user");
   localStorage.removeItem("demoMode");
+  localStorage.removeItem("properties");
 }
 
 export function dashboardForRole(role) {
   if (role === "tenant") return "/tenant";
   if (role === "vendor") return "/vendor";
-  return "/app/overview";
+  if (role === "owner" || role === "manager" || role === "admin") {
+    return "/app/overview";
+  }
+  return "/";
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("The request took too long. Please try again.", {
+        cause: error,
+      });
+    }
+    throw new Error(
+      "Unable to reach PROMA. Check your connection and try again.",
+      { cause: error },
+    );
+  } finally {
+    window.clearTimeout(timeout);
+  }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     throw new Error(body?.error?.message || "Something went wrong.");
@@ -65,4 +103,23 @@ export function createProperty(property) {
     headers: { Authorization: `Bearer ${session?.token || ""}` },
     body: JSON.stringify(property),
   }).then((body) => body.data);
+}
+
+function authenticatedRequest(path) {
+  const session = getSession();
+  return request(path, {
+    headers: { Authorization: `Bearer ${session?.token || ""}` },
+  }).then((body) => body.data);
+}
+
+export function getDashboard() {
+  return authenticatedRequest("/api/dashboard");
+}
+
+export function getProperties() {
+  return authenticatedRequest("/api/properties");
+}
+
+export function getResource(name) {
+  return authenticatedRequest(`/api/${name}`);
 }
