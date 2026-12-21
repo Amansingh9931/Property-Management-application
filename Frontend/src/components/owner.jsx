@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dateNow } from "./data.js";
+import { dateNow, money } from "./data.js";
 import {
   Icon,
   PageHeader,
@@ -11,9 +11,19 @@ import {
   Insight,
   Vendor,
 } from "./shared.jsx";
-export function OwnerPage({ page, setDialog, notify }) {
+export function OwnerPage({ page, setDialog, notify, data }) {
   if (page === "owner-properties")
-    return <OwnerProperties setDialog={setDialog} notify={notify} />;
+    return (
+      <OwnerProperties
+        setDialog={setDialog}
+        notify={notify}
+        properties={data?.properties}
+      />
+    );
+  if (page === "owner-units")
+    return <UnitsPage properties={data?.properties} notify={notify} />;
+  if (page === "owner-leases")
+    return <LeasesPage leases={data?.leases} notify={notify} />;
   if (page === "owner-tenants") return <TenantsPage notify={notify} />;
   if (page === "owner-payments")
     return <PaymentsPage setDialog={setDialog} notify={notify} />;
@@ -21,10 +31,22 @@ export function OwnerPage({ page, setDialog, notify }) {
     return <MaintenancePage setDialog={setDialog} notify={notify} />;
   if (page === "owner-reports") return <ReportsPage notify={notify} />;
   if (page === "owner-documents") return <DocumentVaultPage notify={notify} />;
-  return <OwnerOverview setDialog={setDialog} notify={notify} />;
+  return (
+    <OwnerOverview
+      setDialog={setDialog}
+      notify={notify}
+      dashboard={data?.dashboard}
+    />
+  );
 }
 
-export function OwnerOverview({ setDialog, notify }) {
+export function OwnerOverview({ setDialog, notify, dashboard }) {
+  const metrics = dashboard || {
+    properties: 4,
+    occupancyRate: 87.5,
+    rentCollected: 246000,
+    outstandingDues: 25000,
+  };
   return (
     <div className="dash-page">
       <PageHeader
@@ -49,28 +71,28 @@ export function OwnerOverview({ setDialog, notify }) {
           icon="building"
           tone="purple"
           label="Total properties"
-          value="4"
+          value={metrics.properties}
           change="1"
         />
         <StatCard
           icon="home"
           tone="mint"
           label="Occupancy rate"
-          value="87.5%"
+          value={`${Number(metrics.occupancyRate || 0).toFixed(1)}%`}
           change="4.2%"
         />
         <StatCard
           icon="wallet"
           tone="blue"
           label="Rent collected"
-          value="₹2.46L"
+          value={money(metrics.rentCollected, true)}
           change="12.5%"
         />
         <StatCard
           icon="calendar"
           tone="peach"
           label="Outstanding dues"
-          value="₹25,000"
+          value={money(metrics.outstandingDues)}
           change="1 overdue"
           warning
         />
@@ -245,7 +267,177 @@ export function OwnerOverview({ setDialog, notify }) {
   );
 }
 
-export function OwnerProperties({ setDialog, notify }) {
+export function UnitsPage({ properties = [], notify }) {
+  const [search, setSearch] = useState("");
+  const units = properties.flatMap((property) =>
+    (property.units || []).map((unit) => ({
+      ...unit,
+      propertyName: property.name,
+    })),
+  );
+  const filteredUnits = units.filter((unit) =>
+    `${unit.number} ${unit.propertyName} ${unit.status}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+  return (
+    <div className="dash-page">
+      <PageHeader
+        eyebrow="PORTFOLIO"
+        title="Units"
+        description="See every unit, its rent, and current availability."
+      />
+      <section className="panel units-panel">
+        <PanelTitle
+          title="Unit inventory"
+          subtitle={`${units.length} unit(s) from your database`}
+          action="Export list"
+        />
+        <div className="data-toolbar">
+          <div className="table-search">
+            <Icon name="search" size={17} />
+            <input
+              aria-label="Search units"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search unit, property, or status"
+            />
+          </div>
+        </div>
+        <div className="responsive-table">
+          <table>
+            <thead>
+              <tr>
+                <th>UNIT</th>
+                <th>PROPERTY</th>
+                <th>MONTHLY RENT</th>
+                <th>STATUS</th>
+                <th>DEPOSIT</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUnits.map((unit) => (
+                <tr key={unit.id}>
+                  <td><b>{unit.number}</b></td>
+                  <td>{unit.propertyName}</td>
+                  <td>{money(Number(unit.rent))}</td>
+                  <td>
+                    <span className={`table-status ${unit.status.toLowerCase().replace(" ", "-")}`}>
+                      {unit.status}
+                    </span>
+                  </td>
+                  <td>{money(Number(unit.deposit))}</td>
+                  <td>
+                    <button className="table-more" onClick={() => notify(`${unit.number} details opened.`)}>
+                      <Icon name="more" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!filteredUnits.length && (
+          <div className="empty-state">
+            {units.length ? "No units match your search." : "No units have been added yet."}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function LeasesPage({ leases = [], notify }) {
+  const [status, setStatus] = useState("all");
+  const filteredLeases = leases.filter(
+    (lease) => status === "all" || lease.status === status,
+  );
+  return (
+    <div className="dash-page">
+      <PageHeader
+        eyebrow="TENANCY"
+        title="Leases"
+        description="Track lease dates, rent, deposits, and acceptance status."
+      />
+      <div className="data-toolbar">
+        <label className="filter-select">
+          Status
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="all">All leases</option>
+            <option value="active">Active</option>
+            <option value="pending">Pending</option>
+            <option value="terminated">Terminated</option>
+          </select>
+        </label>
+      </div>
+      <section className="panel units-panel">
+        <PanelTitle
+          title="Lease register"
+          subtitle={`${leases.length} lease(s) from your database`}
+          action="Create lease"
+        />
+        <div className="responsive-table">
+          <table>
+            <thead>
+              <tr>
+                <th>LEASE</th>
+                <th>START</th>
+                <th>END</th>
+                <th>RENT</th>
+                <th>DEPOSIT</th>
+                <th>STATUS</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredLeases.map((lease) => (
+                <tr key={lease.id}>
+                  <td><b>{lease.id.slice(-8).toUpperCase()}</b></td>
+                  <td>{new Date(lease.start).toLocaleDateString("en-IN")}</td>
+                  <td>{new Date(lease.end).toLocaleDateString("en-IN")}</td>
+                  <td>{money(Number(lease.rent))}</td>
+                  <td>{money(Number(lease.deposit))}</td>
+                  <td>
+                    <span className={`table-status ${lease.status.toLowerCase()}`}>
+                      {lease.status}
+                    </span>
+                  </td>
+                  <td>
+                    <button className="table-more" onClick={() => notify("Lease details opened.")}>
+                      <Icon name="more" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!filteredLeases.length && (
+          <div className="empty-state">
+            {leases.length ? "No leases match this status." : "No leases have been created yet."}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function OwnerProperties({ setDialog, notify, properties = [] }) {
+  const fallback = [
+    ["Maple Residency", "Indiranagar, Bengaluru", "8 units", "7 occupied", "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=85"],
+    ["The Grove Apartments", "Koramangala, Bengaluru", "6 units", "5 occupied", "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=85"],
+    ["Cedar House", "Whitefield, Bengaluru", "4 units", "3 occupied", "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85"],
+  ];
+  const managed = properties.length
+    ? properties.map((property) => [
+        property.name,
+        property.address,
+        `${property.units?.length || 0} units`,
+        `${property.units?.filter((unit) => unit.status === "Occupied").length || 0} occupied`,
+        property.photos?.[0] || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=85",
+      ])
+    : fallback;
   return (
     <div className="dash-page">
       <PageHeader
@@ -276,29 +468,7 @@ export function OwnerProperties({ setDialog, notify }) {
         </span>
       </div>
       <section className="property-manage-grid">
-        {[
-          [
-            "Maple Residency",
-            "Indiranagar, Bengaluru",
-            "8 units",
-            "7 occupied",
-            "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=85",
-          ],
-          [
-            "The Grove Apartments",
-            "Koramangala, Bengaluru",
-            "6 units",
-            "5 occupied",
-            "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=85",
-          ],
-          [
-            "Cedar House",
-            "Whitefield, Bengaluru",
-            "4 units",
-            "3 occupied",
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85",
-          ],
-        ].map(([name, location, units, occupied, image]) => (
+        {managed.map(([name, location, units, occupied, image]) => (
           <article className="managed-property" key={name}>
             <img src={image} alt="" />
             <div className="managed-copy">
