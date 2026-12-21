@@ -706,6 +706,124 @@ a {
   min-width: 0;
 }
 
+.app-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 100;
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #bed4bf;
+  border-radius: 12px;
+  background: #18201b;
+  color: #fff;
+  box-shadow: 0 16px 40px rgba(18, 27, 21, 0.24);
+  font-size: 0.82rem;
+  font-weight: 700;
+  animation: toast-in 180ms ease-out;
+}
+
+.app-toast.error {
+  border-color: #e7b4ad;
+  background: #612824;
+}
+
+.app-toast > span {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #bfdfbd;
+  color: #18201b;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.route-loading,
+.workspace-loading,
+.fatal-error {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  background: #f3f5f1;
+  color: #657068;
+  text-align: center;
+}
+
+.workspace-loading {
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.loading-spinner {
+  width: 22px;
+  height: 22px;
+  display: inline-block;
+  border: 2px solid #ccd8cc;
+  border-top-color: #3f7048;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fatal-error {
+  padding: 24px;
+}
+
+.fatal-error section {
+  max-width: 560px;
+  padding: 42px;
+  border: 1px solid #dde2dc;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 50px rgba(24, 32, 27, 0.08);
+}
+
+.fatal-error h1 {
+  margin: 12px 0;
+  color: #18201b;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  letter-spacing: -0.05em;
+}
+
+.portal-topbar {
+  min-height: 74px;
+  padding: 14px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #dde2dc;
+  background: #fff;
+  color: #657068;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.portal-topbar a,
+.website-link {
+  color: #3d5541;
+  font-weight: 700;
+}
+
 .dashboard-topbar {
   min-height: 74px;
   padding: 14px 32px;
@@ -759,8 +877,35 @@ a {
   font-size: 0.82rem;
 }
 
+.api-error-note {
+  margin: 24px 32px 0;
+  padding: 12px 16px;
+  border: 1px solid #ead5a7;
+  border-radius: 10px;
+  background: #fff8e8;
+  color: #795617;
+  font-size: 0.78rem;
+}
+
+.api-error-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.api-error-note button {
+  padding: 7px 12px;
+  border: 1px solid #d1aa57;
+  border-radius: 8px;
+  background: #fff;
+  color: #795617;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .dash-page {
-  padding: 32px;
+  padding: 38px 32px 56px;
 }
 
 .dash-page-heading {
@@ -775,6 +920,15 @@ a {
   margin: 0;
   font-size: clamp(2rem, 4vw, 3.2rem);
   letter-spacing: -0.05em;
+}
+
+.dash-page-heading > div > .eyebrow {
+  margin: 0 0 10px;
+  color: #6b756d;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .dash-page-heading p {
@@ -832,6 +986,60 @@ a {
 
 .panel {
   padding: 20px;
+}
+
+.empty-state {
+  margin-top: 18px;
+  padding: 28px;
+  border: 1px dashed #ccd4cc;
+  border-radius: 12px;
+  background: #fafbf9;
+  color: #657068;
+  text-align: center;
+}
+
+.data-toolbar {
+  margin: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.table-search {
+  min-width: 260px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d7ddd7;
+  border-radius: 10px;
+  background: #fafbf9;
+}
+
+.table-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #18201b;
+}
+
+.filter-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #657068;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.filter-select select {
+  padding: 9px 34px 9px 12px;
+  border: 1px solid #d7ddd7;
+  border-radius: 10px;
+  background: #fff;
+  color: #18201b;
 }
 
 .panel-title {
@@ -1076,6 +1284,10 @@ a {
   cursor: pointer;
 }
 
+.vendor-header .website-link {
+  font-size: 0.78rem;
+}
+
 .vendor-content {
   width: min(100% - 48px, 900px);
   margin: 0 auto;
@@ -1201,6 +1413,10 @@ a {
   }
 
   .dashboard-topbar {
+    padding: 12px 16px;
+  }
+
+  .portal-topbar {
     padding: 12px 16px;
   }
 
