@@ -6,7 +6,7 @@ const prisma = require('../lib/prisma')
 async function main() {
   const passwordHash = await bcrypt.hash('demo123', 12)
 
-  await prisma.user.upsert({
+  const owner = await prisma.user.upsert({
     where: { email: 'demo@proma.app' },
     update: {
       name: 'Aman Kumar',
@@ -21,7 +21,142 @@ async function main() {
     },
   })
 
-  console.log('Demo account is ready')
+  const tenant = await prisma.user.upsert({
+    where: { email: 'tenant@proma.app' },
+    update: { name: 'Priya Sharma', passwordHash, role: 'tenant' },
+    create: {
+      id: 'demo-tenant',
+      name: 'Priya Sharma',
+      email: 'tenant@proma.app',
+      passwordHash,
+      role: 'tenant',
+    },
+  })
+
+  await prisma.user.upsert({
+    where: { email: 'vendor@proma.app' },
+    update: { name: 'Ramesh Desai', passwordHash, role: 'vendor' },
+    create: {
+      id: 'demo-vendor',
+      name: 'Ramesh Desai',
+      email: 'vendor@proma.app',
+      passwordHash,
+      role: 'vendor',
+    },
+  })
+
+  const property = await prisma.property.upsert({
+    where: { id: 'demo-property' },
+    update: {
+      name: 'Maple Residency',
+      address: 'Indiranagar, Bengaluru',
+      type: 'Apartment',
+      ownerId: owner.id,
+    },
+    create: {
+      id: 'demo-property',
+      ownerId: owner.id,
+      name: 'Maple Residency',
+      address: 'Indiranagar, Bengaluru',
+      type: 'Apartment',
+    },
+  })
+
+  const units = [
+    ['demo-unit-101', 'A-101', '28000', '56000', 'Occupied'],
+    ['demo-unit-102', 'A-102', '32000', '64000', 'Occupied'],
+    ['demo-unit-103', 'A-103', '30000', '60000', 'Available'],
+    ['demo-unit-201', 'B-201', '25000', '50000', 'Occupied'],
+  ]
+  for (const [id, number, rent, deposit, status] of units) {
+    await prisma.unit.upsert({
+      where: { id },
+      update: { propertyId: property.id, number, rent, deposit, status },
+      create: { id, propertyId: property.id, number, rent, deposit, status },
+    })
+  }
+
+  await prisma.lease.upsert({
+    where: { id: 'demo-lease-101' },
+    update: {
+      unitId: 'demo-unit-101',
+      tenantId: tenant.id,
+      start: new Date('2026-01-01'),
+      end: new Date('2026-12-31'),
+      rent: '28000',
+      deposit: '56000',
+      status: 'active',
+    },
+    create: {
+      id: 'demo-lease-101',
+      unitId: 'demo-unit-101',
+      tenantId: tenant.id,
+      start: new Date('2026-01-01'),
+      end: new Date('2026-12-31'),
+      rent: '28000',
+      deposit: '56000',
+      status: 'active',
+    },
+  })
+
+  await prisma.invoice.upsert({
+    where: { id: 'demo-invoice-101' },
+    update: {
+      leaseId: 'demo-lease-101',
+      amount: '28000',
+      dueDate: new Date('2026-12-05'),
+      paymentStatus: 'paid',
+    },
+    create: {
+      id: 'demo-invoice-101',
+      leaseId: 'demo-lease-101',
+      amount: '28000',
+      dueDate: new Date('2026-12-05'),
+      paymentStatus: 'paid',
+    },
+  })
+
+  await prisma.payment.upsert({
+    where: { id: 'demo-payment-101' },
+    update: {
+      invoiceId: 'demo-invoice-101',
+      amount: '28000',
+      method: 'UPI',
+      gatewayTransactionId: 'demo-transaction-101',
+    },
+    create: {
+      id: 'demo-payment-101',
+      invoiceId: 'demo-invoice-101',
+      amount: '28000',
+      method: 'UPI',
+      gatewayTransactionId: 'demo-transaction-101',
+    },
+  })
+
+  await prisma.maintenanceRequest.upsert({
+    where: { id: 'demo-maintenance-102' },
+    update: {
+      unitId: 'demo-unit-102',
+      tenantId: tenant.id,
+      vendorId: 'demo-vendor',
+      category: 'Plumbing',
+      priority: 'High',
+      status: 'assigned',
+      description: 'Water leakage in kitchen',
+    },
+    create: {
+      id: 'demo-maintenance-102',
+      unitId: 'demo-unit-102',
+      tenantId: tenant.id,
+      vendorId: 'demo-vendor',
+      category: 'Plumbing',
+      priority: 'High',
+      status: 'assigned',
+      description: 'Water leakage in kitchen',
+    },
+  })
+
+  console.log('Demo database is ready')
 }
 
 main()
