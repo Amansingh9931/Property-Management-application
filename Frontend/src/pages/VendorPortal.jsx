@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { clearSession, getSession } from "../auth.js";
+import { useToast } from "../components/useToast.js";
 
 export default function VendorPortal() {
   const navigate = useNavigate();
   const session = getSession();
+  const notify = useToast();
   const [status, setStatus] = useState("Assigned");
 
   function signOut() {
@@ -20,6 +22,7 @@ export default function VendorPortal() {
         </Link>
         <div>
           <span>{session?.user.name || "Vendor"}</span>
+          <Link className="website-link" to="/">Back to website</Link>
           <button onClick={signOut}>Sign out</button>
         </div>
       </header>
@@ -35,7 +38,13 @@ export default function VendorPortal() {
           </div>
           <label>
             Ticket status
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <select
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                notify(`Ticket status updated to ${event.target.value}.`);
+              }}
+            >
               <option>Assigned</option>
               <option>In progress</option>
               <option>Completed</option>
