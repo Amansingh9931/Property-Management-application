@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createProperty } from "../auth.js";
+import { useToast } from "../components/useToast.js";
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
+  const notify = useToast();
   const [form, setForm] = useState({
     name: "",
     address: "",
@@ -20,9 +22,11 @@ export default function OnboardingPage() {
     try {
       const property = await createProperty(form);
       localStorage.setItem("properties", JSON.stringify([property]));
+      notify("Property added successfully.");
       navigate("/app/overview", { replace: true });
     } catch (err) {
       setError(err.message);
+      notify(err.message, "error");
     } finally {
       setLoading(false);
     }
