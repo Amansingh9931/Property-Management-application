@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { clearSession, getSession } from "../auth.js";
 import { TenantPage } from "../components/tenant.jsx";
+import { useToast } from "../components/useToast.js";
 
 const links = [
   ["lease", "My lease"],
@@ -14,6 +15,7 @@ export default function TenantPortal() {
   const location = useLocation();
   const navigate = useNavigate();
   const session = getSession();
+  const notify = useToast();
   const section = location.pathname.split("/")[2] || "lease";
 
   function signOut() {
@@ -42,7 +44,11 @@ export default function TenantPortal() {
         <button onClick={signOut}>Sign out</button>
       </aside>
       <main className="portal-main">
-        <TenantPage page={`tenant-${section}`} notify={() => {}} />
+        <header className="portal-topbar">
+          <span>Tenant workspace</span>
+          <Link to="/">Back to website</Link>
+        </header>
+        <TenantPage page={`tenant-${section}`} notify={notify} />
       </main>
     </div>
   );
