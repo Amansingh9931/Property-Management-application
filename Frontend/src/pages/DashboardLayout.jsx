@@ -1,6 +1,20 @@
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { clearSession, getSession } from "../auth.js";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Link,
+  Navigate,
+  NavLink,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
+  clearSession,
+  getDashboard,
+  getProperties,
+  getResource,
+  getSession,
+} from "../auth.js";
 import { OwnerPage } from "../components/owner.jsx";
+import { useToast } from "../components/useToast.js";
 
 const links = [
   ["overview", "Overview", "grid"],
@@ -9,7 +23,11 @@ const links = [
   ["leases", "Leases", "file"],
   ["payments", "Payments", "wallet"],
   ["maintenance", "Maintenance", "tool"],
+  ["tenants", "Tenants", "users"],
+  ["reports", "Reports", "chart"],
+  ["documents", "Document vault", "folder"],
 ];
+const validSections = new Set(links.map(([id]) => id));
 
 function readProperties() {
   try {
@@ -23,11 +41,56 @@ export default function DashboardLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const session = getSession();
+  const notify = useToast();
   const section = location.pathname.split("/")[2] || "overview";
-  const ownerSection =
-    section === "units" || section === "leases" ? "properties" : section;
-  const properties = readProperties();
+  const [data, setData] = useState({
+    dashboard: null,
+    properties: [],
+    leases: [],
+    maintenance: [],
+    error: "",
+    loading: true,
+  });
   const demo = new URLSearchParams(location.search).get("demo") === "true";
+
+  const loadData = useCallback(() => {
+    let active = true;
+    setData((current) => ({ ...current, loading: true, error: "" }));
+    Promise.allSettled([
+      getDashboard(),
+      getProperties(),
+      getResource("leases"),
+      getResource("maintenance"),
+    ]).then((results) => {
+      if (!active) return;
+      const [dashboard, properties, leases, maintenance] = results.map(
+        (result) => (result.status === "fulfilled" ? result.value : null),
+      );
+      const failures = results.filter((result) => result.status === "rejected");
+      setData({
+        dashboard,
+        properties: properties || readProperties(),
+        leases: leases || [],
+        maintenance: maintenance || [],
+        error: failures.length
+          ? "Some workspace data could not be loaded."
+          : "",
+        loading: false,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(loadData, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadData]);
+
+  if (!validSections.has(section)) {
+    return <Navigate to="/app/overview" replace />;
+  }
 
   function signOut() {
     clearSession();
@@ -76,18 +139,35 @@ export default function DashboardLayout() {
           </div>
           <Link to="/">Back to website</Link>
         </header>
-        {properties.length > 0 && section === "overview" && (
+        {data.error && (
+          <div className="api-error-note" role="status">
+            <span>{data.error}</span>
+            <button type="button" onClick={loadData}>
+              Retry
+            </button>
+          </div>
+        )}
+        {data.loading && (
+          <div className="workspace-loading" role="status">
+            <span className="loading-spinner" aria-hidden="true" />
+            Loading workspace…
+          </div>
+        )}
+        {data.properties.length > 0 && section === "overview" && (
           <div className="property-added-note">
-            <b>{properties[0].name}</b>
+            <b>{data.properties[0].name}</b>
             <span>
-              {properties[0].address} · {properties[0].units || 1} unit(s)
+              {data.properties[0].address} ·{" "}
+              {data.properties[0].units?.length || data.properties[0].units || 1}{" "}
+              unit(s)
             </span>
           </div>
         )}
         <OwnerPage
-          page={`owner-${ownerSection}`}
+          page={`owner-${section}`}
           setDialog={() => navigate("/onboarding")}
-          notify={() => {}}
+          notify={notify}
+          data={data}
         />
       </main>
     </div>
