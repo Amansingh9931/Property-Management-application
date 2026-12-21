@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
-import { dashboardForRole, getSession } from "./auth.js";
+import { dashboardForRole, getProperties, getSession } from "./auth.js";
 import LandingPage from "./pages/LandingPage.jsx";
 import { LoginPage, SignupPage } from "./pages/AuthPages.jsx";
 import OnboardingPage from "./pages/OnboardingPage.jsx";
@@ -26,22 +27,39 @@ function GuestRoute({ children }) {
   );
 }
 
-function hasStoredProperties() {
-  try {
-    return JSON.parse(localStorage.getItem("properties") || "[]").length > 0;
-  } catch {
-    localStorage.removeItem("properties");
-    return false;
-  }
-}
-
 function OnboardingRoute() {
   const session = getSession();
+  const [state, setState] = useState({ loading: true, hasProperty: false });
+
+  useEffect(() => {
+    let active = true;
+    getProperties()
+      .then((properties) => {
+        if (active) {
+          setState({ loading: false, hasProperty: properties.length > 0 });
+        }
+      })
+      .catch(() => {
+        if (active) setState({ loading: false, hasProperty: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (!session) return <Navigate to="/login" replace />;
   if (!["owner", "manager", "admin"].includes(session.user.role)) {
     return <Navigate to="/" replace />;
   }
-  if (hasStoredProperties()) {
+  if (state.loading) {
+    return (
+      <main className="route-loading" role="status">
+        <span className="loading-spinner" aria-hidden="true" />
+        Preparing your workspace…
+      </main>
+    );
+  }
+  if (state.hasProperty) {
     return <Navigate to="/app/overview" replace />;
   }
   return <OnboardingPage />;
