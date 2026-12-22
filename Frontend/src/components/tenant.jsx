@@ -1,22 +1,59 @@
+import { useState } from "react";
 import {
   Icon,
   PageHeader,
   PanelTitle,
   TenantAction,
-  Tracker,
 } from "./shared.jsx";
-export function TenantPage({ page, setDialog, notify }) {
+import { downloadCsv, downloadTextFile } from "../download.js";
+import { createMaintenance } from "../auth.js";
+export function TenantPage({
+  page,
+  setDialog,
+  notify,
+  data,
+  onMaintenanceCreated,
+}) {
   if (page === "tenant-payments")
-    return <TenantPaymentPage setDialog={setDialog} notify={notify} />;
+    return (
+      <TenantPaymentPage
+        setDialog={setDialog}
+        notify={notify}
+        data={data}
+      />
+    );
   if (page === "tenant-complaints")
-    return <TenantComplaintsPage setDialog={setDialog} notify={notify} />;
+    return (
+      <TenantComplaintsPage
+        notify={notify}
+        data={data}
+        onCreated={onMaintenanceCreated}
+      />
+    );
   if (page === "tenant-documents")
     return <TenantDocumentsPage notify={notify} />;
   if (page === "tenant-notices") return <TenantNoticesPage notify={notify} />;
-  return <TenantLeasePage notify={notify} />;
+  return <TenantLeasePage notify={notify} data={data} />;
 }
 
-export function TenantLeasePage({ notify }) {
+export function TenantLeasePage({ notify, data }) {
+  const lease = data?.leases?.[0];
+  function downloadAgreement() {
+    downloadTextFile(
+      "proma-rental-agreement.txt",
+      [
+        "PROMA RENTAL AGREEMENT SUMMARY",
+        `Lease ID: ${lease?.id || "Not available"}`,
+        `Lease start: ${lease?.start ? new Date(lease.start).toLocaleDateString("en-IN") : "Not available"}`,
+        `Lease end: ${lease?.end ? new Date(lease.end).toLocaleDateString("en-IN") : "Not available"}`,
+        `Monthly rent: ${lease?.rent || "Not available"}`,
+        `Security deposit: ${lease?.deposit || "Not available"}`,
+        `Status: ${lease?.status || "Not available"}`,
+      ].join("\n"),
+    );
+    notify("Rental agreement summary downloaded.");
+  }
+
   return (
     <div className="dash-page tenant-page">
       <PageHeader
@@ -107,9 +144,7 @@ export function TenantLeasePage({ notify }) {
           </dl>
           <button
             className="outline-button full-button"
-            onClick={() =>
-              notify("Your signed lease PDF is ready to download.")
-            }
+            onClick={downloadAgreement}
           >
             <Icon name="download" size={15} /> Download agreement
           </button>
@@ -142,13 +177,39 @@ export function TenantLeasePage({ notify }) {
   );
 }
 
-export function TenantPaymentPage({ setDialog, notify }) {
+export function TenantPaymentPage({ setDialog, notify, data }) {
+  function downloadPaymentReport() {
+    downloadCsv(
+      "proma-tenant-payment-report.csv",
+      [
+        { key: "invoice", label: "Invoice" },
+        { key: "amount", label: "Amount" },
+        { key: "dueDate", label: "Due date" },
+        { key: "status", label: "Status" },
+        { key: "paidDate", label: "Paid date" },
+      ],
+      (data?.invoices || []).map((invoice) => ({
+        invoice: invoice.id,
+        amount: Number(invoice.amount || 0),
+        dueDate: invoice.dueDate,
+        status: invoice.paymentStatus,
+        paidDate: invoice.payments?.[0]?.createdAt || "",
+      })),
+    );
+    notify("Payment report downloaded.");
+  }
+
   return (
     <div className="dash-page tenant-page">
       <PageHeader
         eyebrow="PAYMENTS"
         title="Rent & payments"
         description="Pay securely, and keep every receipt in one place."
+        action={
+          <button className="outline-button" onClick={downloadPaymentReport}>
+            <Icon name="download" size={15} /> Download report
+          </button>
+        }
       />
       <section className="due-card">
         <div>
@@ -225,77 +286,135 @@ export function TenantPaymentPage({ setDialog, notify }) {
   );
 }
 
-export function TenantComplaintsPage({ setDialog, notify }) {
+export function TenantComplaintsPage({ notify, data, onCreated }) {
+  const [form, setForm] = useState({
+    category: "Plumbing",
+    priority: "Medium",
+    description: "",
+    image: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const lease = data?.leases?.[0];
+  const requests = data?.maintenance || [];
+
+  function readImage(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      notify("Please choose an image smaller than 4 MB.");
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () =>
+      setForm((current) => ({ ...current, image: reader.result }));
+    reader.readAsDataURL(file);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (!lease) {
+      notify("No active lease is available for a maintenance request.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await createMaintenance({
+        unitId: lease.unitId,
+        category: form.category,
+        priority: form.priority,
+        description: form.description,
+        image: form.image || undefined,
+      });
+      setForm({
+        category: "Plumbing",
+        priority: "Medium",
+        description: "",
+        image: "",
+      });
+      await onCreated?.();
+      notify("Maintenance request sent to your property owner.");
+    } catch (error) {
+      notify(error.message, "error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="dash-page tenant-page">
       <PageHeader
         eyebrow="MAINTENANCE"
         title="Your requests"
         description="We’ll keep you in the loop from report to resolution."
-        action={
-          <button
-            className="button button-primary"
-            onClick={() => setDialog("maintenance")}
-          >
-            <Icon name="plus" size={16} /> Raise complaint
-          </button>
-        }
       />
-      <section className="complaint-tracker">
-        <div className="tracker-top">
-          <div>
-            <span className="complaint-icon">
-              <Icon name="tool" />
-            </span>
-            <p>
-              <b>AC service required</b>
-              <small>Raised Dec 15 · Living room</small>
-            </p>
-          </div>
-          <span className="table-status due-soon">In progress</span>
-        </div>
-        <div className="tracker-steps">
-          <Tracker step="1" title="Reported" copy="Dec 15, 4:15 PM" done />
-          <Tracker step="2" title="Assigned" copy="Technician scheduled" done />
-          <Tracker
-            step="3"
-            title="In progress"
-            copy="Expected by Dec 18"
-            current
-          />
-          <Tracker step="4" title="Resolved" copy="We’ll ask for feedback" />
-        </div>
-        <footer>
-          <button onClick={() => notify("You can now chat with Shiv Kumar.")}>
-            <Icon name="message" size={16} /> Message vendor
+      <section className="panel">
+        <form className="auth-form" onSubmit={submit}>
+          <label>
+            Category
+            <select
+              value={form.category}
+              onChange={(event) =>
+                setForm({ ...form, category: event.target.value })
+              }
+            >
+              <option>Plumbing</option>
+              <option>Electrical</option>
+              <option>Appliance</option>
+              <option>Housekeeping</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label>
+            Priority
+            <select
+              value={form.priority}
+              onChange={(event) =>
+                setForm({ ...form, priority: event.target.value })
+              }
+            >
+              <option>Low</option>
+              <option>Medium</option>
+              <option>High</option>
+            </select>
+          </label>
+          <label>
+            What is broken?
+            <textarea
+              required
+              value={form.description}
+              onChange={(event) =>
+                setForm({ ...form, description: event.target.value })
+              }
+            />
+          </label>
+          <label>
+            Photo (optional)
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={readImage} />
+          </label>
+          {form.image && <img src={form.image} alt="Maintenance preview" style={{ maxWidth: 240 }} />}
+          <button className="auth-submit" disabled={submitting || !lease}>
+            {submitting ? "Sending…" : "Send to property owner"}
           </button>
-          <button
-            onClick={() =>
-              notify("You will be notified of any schedule changes.")
-            }
-          >
-            View details <Icon name="arrow" size={15} />
-          </button>
-        </footer>
+        </form>
       </section>
-      <section className="previous-requests">
-        <h2>Previous requests</h2>
-        {[
-          ["Kitchen tap repair", "Resolved Dec 6"],
-          ["Bedroom fan noise", "Resolved Nov 22"],
-        ].map(([title, date]) => (
-          <article key={title}>
-            <span>
-              <Icon name="tool" />
-            </span>
-            <div>
-              <b>{title}</b>
-              <small>{date}</small>
+      <section className="panel">
+        <PanelTitle title="Your maintenance requests" subtitle="Latest updates" />
+        {requests.map((request) => (
+          <article className="complaint-tracker" key={request.id}>
+            <div className="tracker-top">
+              <div>
+                <span className="complaint-icon"><Icon name="tool" /></span>
+                <p>
+                  <b>{request.category}</b>
+                  <small>{request.description}</small>
+                </p>
+              </div>
+              <span className="table-status">{request.status}</span>
             </div>
-            <span className="table-status paid">Done</span>
-            <button onClick={() => notify(`${title} details opened.`)}>
-              <Icon name="chevron" size={16} />
-            </button>
+            {request.photos?.[0] && (
+              <img src={request.photos[0]} alt="Reported issue" style={{ maxWidth: 320 }} />
+            )}
           </article>
         ))}
       </section>
