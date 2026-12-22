@@ -23,7 +23,7 @@ export default function OnboardingPage() {
       const property = await createProperty(form);
       localStorage.setItem("properties", JSON.stringify([property]));
       notify("Property added successfully.");
-      navigate("/app/overview", { replace: true });
+      navigate("/owner/overview", { replace: true });
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -95,7 +95,7 @@ export default function OnboardingPage() {
             {loading ? "Adding property…" : "Add property"}
           </button>
         </form>
-        <Link className="skip-link" to="/app/overview">
+        <Link className="skip-link" to="/owner/overview">
           Skip for now
         </Link>
       </section>
