@@ -38,6 +38,34 @@ const authenticateError = () => {
   return error
 }
 
+const syncConfiguredAdmin = async (email, password) => {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  const adminPassword = process.env.ADMIN_PASSWORD
+  if (
+    !adminEmail ||
+    !adminPassword ||
+    email !== adminEmail ||
+    password !== adminPassword
+  ) {
+    return null
+  }
+  const passwordHash = await bcrypt.hash(password, 12)
+  return prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      name: 'PROMA Administrator',
+      passwordHash,
+      role: 'admin',
+    },
+    create: {
+      name: 'PROMA Administrator',
+      email: adminEmail,
+      passwordHash,
+      role: 'admin',
+    },
+  })
+}
+
 exports.authenticate = (req, _res, next) => {
   try {
     const token = req.headers.authorization?.replace('Bearer ', '')
@@ -230,16 +258,20 @@ exports.login = async (req, res, next) => {
       throw validationError('Invalid account type')
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        passwordHash: true,
-      },
-    })
+    const normalizedEmail = email.trim().toLowerCase()
+    const configuredAdmin = await syncConfiguredAdmin(normalizedEmail, password)
+    const user =
+      configuredAdmin ||
+      (await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          passwordHash: true,
+        },
+      }))
 
     if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
       throw authenticateError()
