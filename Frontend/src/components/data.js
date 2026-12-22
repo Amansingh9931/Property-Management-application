@@ -109,11 +109,12 @@ export const tenantNav = [
 ];
 export const adminNav = [
   ["admin-overview", "Platform overview", "grid"],
-  ["admin-users", "User management", "users"],
-  ["admin-approvals", "Listing approval", "check"],
-  ["admin-complaints", "Complaints", "tool"],
-  ["admin-analytics", "Analytics", "chart"],
-  ["admin-audit", "Audit log", "file"],
+  ["admin-users", "Tenants & owners", "users"],
+  ["admin-properties", "Properties & occupants", "building"],
+  ["admin-payments", "Rent & dues", "wallet"],
+  ["admin-documents", "Agreements & documents", "folder"],
+  ["admin-support", "Customer support", "tool"],
+  ["admin-reports", "Download reports", "chart"],
 ];
 
 export const money = (value, compact = false) =>
