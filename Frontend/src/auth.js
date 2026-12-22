@@ -36,15 +36,13 @@ export function saveSession(data) {
 export function clearSession() {
   localStorage.removeItem("accessToken");
   localStorage.removeItem("user");
-  localStorage.removeItem("demoMode");
   localStorage.removeItem("properties");
 }
 
 export function dashboardForRole(role) {
-  if (role === "tenant") return "/tenant";
-  if (role === "owner" || role === "admin") {
-    return "/app/overview";
-  }
+  if (role === "tenant") return "/tenant/lease";
+  if (role === "owner") return "/owner/overview";
+  if (role === "admin") return "/admin/overview";
   return "/";
 }
 
@@ -115,10 +113,53 @@ export function getDashboard() {
   return authenticatedRequest("/api/dashboard");
 }
 
+export function getAdminOverview() {
+  return authenticatedRequest("/api/admin/overview");
+}
+
 export function getProperties() {
   return authenticatedRequest("/api/properties");
 }
 
 export function getResource(name) {
   return authenticatedRequest(`/api/${name}`);
+}
+
+export function createMaintenance(request) {
+  const session = getSession();
+  return request("/api/maintenance", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session?.token || ""}` },
+    body: JSON.stringify(request),
+  }).then((body) => body.data);
+}
+
+export function updateMaintenance(id, status) {
+  const session = getSession();
+  return request(`/api/maintenance/${id}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${session?.token || ""}` },
+    body: JSON.stringify({ status }),
+  }).then((body) => body.data);
+}
+
+export function getProfile() {
+  return authenticatedRequest("/api/auth/me");
+}
+
+export function updateProfile(profile) {
+  const session = getSession();
+  return request("/api/auth/me", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${session?.token || ""}` },
+    body: JSON.stringify(profile),
+  }).then((body) => body.data);
+}
+
+export function deleteProfile() {
+  const session = getSession();
+  return request("/api/auth/me", {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${session?.token || ""}` },
+  }).then((body) => body.data);
 }
