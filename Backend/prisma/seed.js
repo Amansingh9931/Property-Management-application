@@ -5,6 +5,28 @@ const prisma = require('../lib/prisma')
 
 async function main() {
   const passwordHash = await bcrypt.hash('demo123', 12)
+  const adminEmail = process.env.ADMIN_EMAIL
+  const adminPassword = process.env.ADMIN_PASSWORD
+
+  if (!adminEmail || !adminPassword) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required')
+  }
+
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 12)
+  await prisma.user.upsert({
+    where: { email: adminEmail.trim().toLowerCase() },
+    update: {
+      name: 'PROMA Administrator',
+      passwordHash: adminPasswordHash,
+      role: 'admin',
+    },
+    create: {
+      name: 'PROMA Administrator',
+      email: adminEmail.trim().toLowerCase(),
+      passwordHash: adminPasswordHash,
+      role: 'admin',
+    },
+  })
 
   const owner = await prisma.user.upsert({
     where: { email: 'demo@proma.app' },
@@ -30,18 +52,6 @@ async function main() {
       email: 'tenant@proma.app',
       passwordHash,
       role: 'tenant',
-    },
-  })
-
-  await prisma.user.upsert({
-    where: { email: 'vendor@proma.app' },
-    update: { name: 'Ramesh Desai', passwordHash, role: 'vendor' },
-    create: {
-      id: 'demo-vendor',
-      name: 'Ramesh Desai',
-      email: 'vendor@proma.app',
-      passwordHash,
-      role: 'vendor',
     },
   })
 
@@ -138,7 +148,6 @@ async function main() {
     update: {
       unitId: 'demo-unit-102',
       tenantId: tenant.id,
-      vendorId: 'demo-vendor',
       category: 'Plumbing',
       priority: 'High',
       status: 'assigned',
@@ -148,7 +157,6 @@ async function main() {
       id: 'demo-maintenance-102',
       unitId: 'demo-unit-102',
       tenantId: tenant.id,
-      vendorId: 'demo-vendor',
       category: 'Plumbing',
       priority: 'High',
       status: 'assigned',
