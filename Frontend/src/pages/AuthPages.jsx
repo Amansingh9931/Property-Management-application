@@ -82,10 +82,8 @@ export function LoginPage() {
             }
           >
             <option value="owner">Property Owner</option>
-            <option value="manager">Manager</option>
             <option value="admin">Admin</option>
             <option value="tenant">Tenant</option>
-            <option value="vendor">Vendor</option>
           </select>
         </label>
         {error && <p className="auth-error">{error}</p>}
@@ -177,7 +175,7 @@ export function SignupPage() {
               setForm({ ...form, role: event.target.value })
             }
           >
-            <option value="owner">Property Owner / Manager</option>
+            <option value="owner">Property Owner</option>
             <option value="tenant">Tenant</option>
           </select>
         </label>
