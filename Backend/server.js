@@ -4,6 +4,8 @@ const cors = require('cors')
 const jwt = require('jsonwebtoken')
 const prisma = require('./lib/prisma')
 const authRoutes = require('./routes/authRoutes')
+const maintenanceRoutes = require('./routes/maintenanceRoutes')
+const maintenanceController = require('./controllers/maintenanceController')
 const app = express()
 const port = process.env.PORT || 4000
 
@@ -14,12 +16,13 @@ if (!secret) {
 
 
 app.use(cors())
-app.use(express.json())
+app.use(express.json({ limit: '5mb' }))
 
 const valid = (body, fields) => fields.every((field) => body[field] !== undefined && body[field] !== '')
 const audit = (action, entity) => console.info(`[audit] ${new Date().toISOString()} ${action} ${entity}`)
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'homewise-api' }))
 app.use('/api/auth', authRoutes)
+app.use('/api/maintenance', maintenanceRoutes)
 function authorize(...roles) {
   return (req, res, next) => {
     try {
@@ -51,7 +54,7 @@ const prismaResources = {
 }
 function resource(name, required = [], createOverrides = () => ({})) {
   const model = prismaResources[name]
-  app.get(`/api/${name}`, authorize('owner', 'manager', 'admin', 'tenant', 'vendor'), async (_req, res, next) => {
+  app.get(`/api/${name}`, authorize('owner', 'admin', 'tenant'), async (_req, res, next) => {
     try {
       const data = await model.findMany({
         ...(name === 'properties' ? { include: { units: true } } : {}),
@@ -64,7 +67,7 @@ function resource(name, required = [], createOverrides = () => ({})) {
   })
   app.post(
     `/api/${name}`,
-    authorize('owner', 'manager', 'admin'),
+    authorize('owner', 'admin'),
     async (req, res, next) => {
       try {
         if (!valid(req.body, required)) {
@@ -109,11 +112,11 @@ resource('units', ['propertyId', 'number', 'rent', 'status'])
 resource('leases', ['unitId', 'tenantId', 'start', 'end', 'rent', 'deposit', 'status'])
 resource('invoices', ['leaseId', 'amount', 'dueDate', 'paymentStatus'])
 resource('payments', ['invoiceId', 'amount', 'method'])
-resource('maintenance', ['unitId', 'tenantId', 'category', 'priority', 'status'])
 resource('expenses', ['propertyId', 'category', 'amount', 'date'])
 resource('documents', ['ownerRef', 'type', 'url', 'version'])
 resource('notifications', ['userId', 'channel', 'content', 'status'])
-app.get('/api/dashboard', authorize('owner', 'manager', 'admin'), async (_req, res, next) => {
+
+app.get('/api/dashboard', authorize('owner', 'admin'), async (_req, res, next) => {
   try {
     const [properties, units, maintenance, payments, invoices] = await Promise.all([
       prisma.property.count(),
@@ -135,8 +138,125 @@ app.get('/api/dashboard', authorize('owner', 'manager', 'admin'), async (_req, r
         outstandingDues: invoices
           .filter((invoice) => invoice.paymentStatus !== 'paid')
           .reduce((total, invoice) => total + Number(invoice.amount), 0),
-        openMaintenance: maintenance.filter((item) => item.status !== 'closed').length,
+        openMaintenance: maintenance.filter((item) => item.status !== 'resolved').length,
       },
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/admin/overview', authorize('admin'), async (_req, res, next) => {
+      try {
+        const [users, properties, leases, invoices, payments, documents, maintenance] =
+          await Promise.all([
+            prisma.user.findMany({
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                createdAt: true,
+              },
+              orderBy: { createdAt: 'desc' },
+            }),
+            prisma.property.findMany({
+              include: {
+                owner: { select: { id: true, name: true, email: true } },
+                units: {
+                  include: {
+                    leases: {
+                      where: { status: 'active' },
+                      include: {
+                        tenant: {
+                          select: { id: true, name: true, email: true },
+                        },
+                      },
+                    },
+                  },
+                  orderBy: { number: 'asc' },
+                },
+              },
+              orderBy: { createdAt: 'desc' },
+            }),
+            prisma.lease.findMany({
+              include: {
+                tenant: { select: { id: true, name: true, email: true } },
+                unit: {
+                  include: {
+                    property: {
+                      include: {
+                        owner: { select: { id: true, name: true, email: true } },
+                      },
+                    },
+                  },
+                },
+              },
+              orderBy: { createdAt: 'desc' },
+            }),
+            prisma.invoice.findMany({
+              include: {
+                lease: {
+                  include: {
+                    tenant: { select: { id: true, name: true, email: true } },
+                    unit: {
+                      include: {
+                        property: {
+                          include: {
+                            owner: { select: { id: true, name: true, email: true } },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                payments: true,
+              },
+              orderBy: { dueDate: 'desc' },
+            }),
+            prisma.payment.findMany({
+              include: {
+                invoice: {
+                  include: {
+                    lease: {
+                      include: {
+                        tenant: { select: { id: true, name: true, email: true } },
+                        unit: {
+                          include: {
+                            property: {
+                              include: {
+                                owner: {
+                                  select: { id: true, name: true, email: true },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              orderBy: { createdAt: 'desc' },
+            }),
+            prisma.document.findMany({ orderBy: { createdAt: 'desc' } }),
+            prisma.maintenanceRequest.findMany({
+              include: maintenanceController.include,
+              orderBy: { createdAt: 'desc' },
+            }),
+          ])
+
+        res.json({
+          data: {
+            users,
+            properties,
+            leases,
+            invoices,
+            payments,
+            documents,
+            maintenance,
+            generatedAt: new Date().toISOString(),
+          },
     })
   } catch (error) {
     next(error)
