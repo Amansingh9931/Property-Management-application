@@ -7,7 +7,6 @@ import { LoginPage, SignupPage } from "./pages/AuthPages.jsx";
 import OnboardingPage from "./pages/OnboardingPage.jsx";
 import DashboardLayout from "./pages/DashboardLayout.jsx";
 import TenantPortal from "./pages/TenantPortal.jsx";
-import VendorPortal from "./pages/VendorPortal.jsx";
 
 function ProtectedRoute({ allowedRoles, children }) {
   const session = getSession();
@@ -48,7 +47,7 @@ function OnboardingRoute() {
   }, []);
 
   if (!session) return <Navigate to="/login" replace />;
-  if (!["owner", "manager", "admin"].includes(session.user.role)) {
+  if (session.user.role !== "owner") {
     return <Navigate to="/" replace />;
   }
   if (state.loading) {
@@ -90,7 +89,7 @@ export default function App() {
         <Route
           path="/app/*"
           element={
-            <ProtectedRoute allowedRoles={["owner", "manager", "admin"]}>
+            <ProtectedRoute allowedRoles={["owner", "admin"]}>
               <DashboardLayout />
             </ProtectedRoute>
           }
@@ -100,14 +99,6 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["tenant"]}>
               <TenantPortal />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/vendor/*"
-          element={
-            <ProtectedRoute allowedRoles={["vendor"]}>
-              <VendorPortal />
             </ProtectedRoute>
           }
         />
