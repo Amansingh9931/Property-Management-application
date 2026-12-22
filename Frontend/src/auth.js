@@ -42,8 +42,7 @@ export function clearSession() {
 
 export function dashboardForRole(role) {
   if (role === "tenant") return "/tenant";
-  if (role === "vendor") return "/vendor";
-  if (role === "owner" || role === "manager" || role === "admin") {
+  if (role === "owner" || role === "admin") {
     return "/app/overview";
   }
   return "/";
