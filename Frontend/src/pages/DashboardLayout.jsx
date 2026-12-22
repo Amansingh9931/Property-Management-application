@@ -8,48 +8,14 @@ import {
 } from "react-router-dom";
 import {
   clearSession,
+  getAdminOverview,
   getDashboard,
   getProperties,
   getResource,
   getSession,
 } from "../auth.js";
-import { AdminPage } from "../components/admin.jsx";
-import { OwnerPage } from "../components/owner.jsx";
-import { adminNav } from "../components/data.js";
+import ProfilePage from "./shared/ProfilePage.jsx";
 import { useToast } from "../components/useToast.js";
-
-const ownerLinks = [
-  ["overview", "Overview", "grid"],
-  ["properties", "Properties", "building"],
-  ["units", "Units", "home"],
-  ["leases", "Leases", "file"],
-  ["payments", "Payments", "wallet"],
-  ["maintenance", "Maintenance", "tool"],
-  ["tenants", "Tenants", "users"],
-  ["reports", "Reports", "chart"],
-  ["documents", "Document vault", "folder"],
-];
-
-const adminLinks = adminNav.map(([id, label, icon]) => [
-  id.replace(/^admin-/, ""),
-  label,
-  icon,
-]);
-
-const roleViews = {
-  owner: {
-    Component: OwnerPage,
-    links: ownerLinks,
-    prefix: "owner",
-    workspace: "MANAGEMENT WORKSPACE",
-  },
-  admin: {
-    Component: AdminPage,
-    links: adminLinks,
-    prefix: "admin",
-    workspace: "PLATFORM ADMINISTRATION",
-  },
-};
 
 function readProperties() {
   try {
@@ -59,44 +25,62 @@ function readProperties() {
   }
 }
 
-export default function DashboardLayout() {
+export default function DashboardLayout({
+  role,
+  Component,
+  links,
+  prefix,
+  workspace,
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const session = getSession();
   const notify = useToast();
   const section = location.pathname.split("/")[2] || "overview";
-  const role = session?.user.role;
-  const roleView = roleViews[role] || roleViews.owner;
-  const validSections = new Set(roleView.links.map(([id]) => id));
+  const validSections = new Set(links.map(([id]) => id));
   const [data, setData] = useState({
     dashboard: null,
     properties: [],
     leases: [],
     maintenance: [],
+    invoices: [],
+    payments: [],
+    documents: [],
+    admin: null,
     error: "",
     loading: true,
   });
-  const demo = new URLSearchParams(location.search).get("demo") === "true";
 
   const loadData = useCallback(() => {
     let active = true;
     setData((current) => ({ ...current, loading: true, error: "" }));
-    Promise.allSettled([
+    const requests = [
       getDashboard(),
       getProperties(),
       getResource("leases"),
       getResource("maintenance"),
-    ]).then((results) => {
+      getResource("invoices"),
+      getResource("payments"),
+      getResource("documents"),
+    ];
+    if (role === "admin") requests.push(getAdminOverview());
+
+    Promise.allSettled(requests).then((results) => {
       if (!active) return;
-      const [dashboard, properties, leases, maintenance] = results.map(
+      const [dashboard, properties, leases, maintenance, invoices, payments, documents] = results.map(
         (result) => (result.status === "fulfilled" ? result.value : null),
       );
+      const admin = role === "admin" ? results[7]?.value : null;
       const failures = results.filter((result) => result.status === "rejected");
       setData({
         dashboard,
         properties: properties || readProperties(),
         leases: leases || [],
         maintenance: maintenance || [],
+        invoices: invoices || [],
+        payments: payments || [],
+        documents: documents || [],
+        admin: admin || null,
         error: failures.length
           ? "Some workspace data could not be loaded."
           : "",
@@ -106,7 +90,7 @@ export default function DashboardLayout() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [role]);
 
   useEffect(() => {
     const timer = window.setTimeout(loadData, 0);
@@ -114,7 +98,7 @@ export default function DashboardLayout() {
   }, [loadData]);
 
   if (!validSections.has(section)) {
-    return <Navigate to="/app/overview" replace />;
+    return <Navigate to={`/${role}/overview`} replace />;
   }
 
   function signOut() {
@@ -124,11 +108,6 @@ export default function DashboardLayout() {
 
   return (
     <div className="dashboard-layout">
-      {demo && (
-        <div className="demo-banner">
-          Viewing Demo Workspace — Sign up to save your own properties.
-        </div>
-      )}
       <aside className="dashboard-sidebar">
         <Link className="dashboard-brand" to="/">
           <img src="/proma-brand-assets/proma-logo.svg" alt="PROMA" />
@@ -141,10 +120,10 @@ export default function DashboardLayout() {
           </div>
         </div>
         <nav aria-label="Management navigation">
-          {roleView.links.map(([id, label, icon]) => (
+          {links.map(([id, label, icon]) => (
             <NavLink
               key={id}
-              to={`/app/${id}`}
+              to={`/${role}/${id}`}
               className={({ isActive }) => (isActive ? "active" : "")}
             >
               <span aria-hidden="true">{icon === "grid" ? "▦" : "●"}</span>
@@ -159,10 +138,20 @@ export default function DashboardLayout() {
       <main className="dashboard-main">
         <header className="dashboard-topbar">
           <div>
-            <small>{roleView.workspace}</small>
+            <small>{workspace}</small>
             <b>{session?.user.name || "PROMA"}</b>
           </div>
-          <Link to="/">Back to website</Link>
+          <div className="dashboard-topbar-actions">
+            {role !== "admin" && (
+              <Link
+                className="profile-icon"
+                to={`/${role}/profile`}
+                aria-label="Open profile"
+              >
+                {session?.user.name?.slice(0, 1).toUpperCase() || "P"}
+              </Link>
+            )}
+          </div>
         </header>
         {data.error && (
           <div className="api-error-note" role="status">
@@ -188,12 +177,17 @@ export default function DashboardLayout() {
             </span>
           </div>
         )}
-        <roleView.Component
-          page={`${roleView.prefix}-${section}`}
-          setDialog={() => navigate("/onboarding")}
-          notify={notify}
-          data={data}
-        />
+        {section === "profile" ? (
+          <ProfilePage role={role} notify={notify} />
+        ) : (
+          <Component
+            page={`${prefix}-${section}`}
+            setDialog={() => navigate("/onboarding")}
+            notify={notify}
+            data={data}
+            refresh={loadData}
+          />
+        )}
       </main>
     </div>
   );
