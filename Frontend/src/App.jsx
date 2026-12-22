@@ -5,8 +5,9 @@ import { dashboardForRole, getProperties, getSession } from "./auth.js";
 import LandingPage from "./pages/LandingPage.jsx";
 import { LoginPage, SignupPage } from "./pages/AuthPages.jsx";
 import OnboardingPage from "./pages/OnboardingPage.jsx";
-import DashboardLayout from "./pages/DashboardLayout.jsx";
-import TenantPortal from "./pages/TenantPortal.jsx";
+import OwnerDashboard from "./pages/owner/OwnerDashboard.jsx";
+import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
+import TenantDashboard from "./pages/tenant/TenantDashboard.jsx";
 
 function ProtectedRoute({ allowedRoles, children }) {
   const session = getSession();
@@ -59,7 +60,7 @@ function OnboardingRoute() {
     );
   }
   if (state.hasProperty) {
-    return <Navigate to="/app/overview" replace />;
+    return <Navigate to="/owner/overview" replace />;
   }
   return <OnboardingPage />;
 }
@@ -87,10 +88,18 @@ export default function App() {
         />
         <Route path="/onboarding" element={<OnboardingRoute />} />
         <Route
-          path="/app/*"
+          path="/owner/*"
           element={
-            <ProtectedRoute allowedRoles={["owner", "admin"]}>
-              <DashboardLayout />
+            <ProtectedRoute allowedRoles={["owner"]}>
+              <OwnerDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
@@ -98,7 +107,7 @@ export default function App() {
           path="/tenant/*"
           element={
             <ProtectedRoute allowedRoles={["tenant"]}>
-              <TenantPortal />
+              <TenantDashboard />
             </ProtectedRoute>
           }
         />
