@@ -1,27 +1,8 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { dashboardForRole, getSession, login, saveSession } from "../auth.js";
+import { Link } from "react-router-dom";
+import { dashboardForRole, getSession } from "../auth.js";
 
 function LandingPage() {
-  const navigate = useNavigate();
   const session = getSession();
-  const [demoLoading, setDemoLoading] = useState(false);
-  const [demoError, setDemoError] = useState("");
-
-  async function startDemo() {
-    setDemoLoading(true);
-    setDemoError("");
-    try {
-      const data = await login("demo@proma.app", "demo123", "owner");
-      saveSession(data);
-      localStorage.setItem("demoMode", "true");
-      navigate("/app/overview?demo=true");
-    } catch (error) {
-      setDemoError(error.message);
-    } finally {
-      setDemoLoading(false);
-    }
-  }
 
   return (
     <div className="landing-page">
@@ -102,18 +83,7 @@ function LandingPage() {
                 Sign In
               </Link>
             )}
-            {!session && (
-              <button
-                className="button button-demo"
-                type="button"
-                onClick={startDemo}
-                disabled={demoLoading}
-              >
-                {demoLoading ? "Opening demo…" : "Try Live Demo"}
-              </button>
-            )}
           </div>
-          {demoError && <p className="landing-error">{demoError}</p>}
           {!session && (
             <a className="landing-explore" href="#services">
               Explore PROMA
