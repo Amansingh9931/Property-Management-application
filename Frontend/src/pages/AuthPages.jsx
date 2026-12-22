@@ -21,7 +21,7 @@ function AuthShell({ title, subtitle, children, footer }) {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "", role: "owner" });
+  const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -30,7 +30,7 @@ export function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const data = await login(form.email, form.password, form.role);
+      const data = await login(form.email, form.password);
       saveSession(data);
       navigate(dashboardForRole(data.user.role), { replace: true });
     } catch (err) {
@@ -72,19 +72,6 @@ export function LoginPage() {
               setForm({ ...form, password: event.target.value })
             }
           />
-        </label>
-        <label>
-          Account type
-          <select
-            value={form.role}
-            onChange={(event) =>
-              setForm({ ...form, role: event.target.value })
-            }
-          >
-            <option value="owner">Property Owner</option>
-            <option value="admin">Admin</option>
-            <option value="tenant">Tenant</option>
-          </select>
         </label>
         {error && <p className="auth-error">{error}</p>}
         <button className="auth-submit" disabled={loading}>
