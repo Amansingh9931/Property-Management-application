@@ -5,7 +5,7 @@
 - [x] Create a React landing page with the existing PROMA design.
 - [x] Add public, guest-only, and protected routes.
 - [x] Add login, signup, onboarding, dashboard, tenant, and vendor pages.
-- [x] Add role-based redirects for owner, manager, admin, tenant, and vendor.
+- [x] Add role-based redirects for owner, admin, tenant.
 - [x] Add JWT session storage and demo-account login.
 - [x] Add a `usr_demo` live-preview flow with a demo banner.
 - [x] Add a first-property onboarding flow.
