@@ -13,10 +13,12 @@ import {
   getResource,
   getSession,
 } from "../auth.js";
+import { AdminPage } from "../components/admin.jsx";
 import { OwnerPage } from "../components/owner.jsx";
+import { adminNav } from "../components/data.js";
 import { useToast } from "../components/useToast.js";
 
-const links = [
+const ownerLinks = [
   ["overview", "Overview", "grid"],
   ["properties", "Properties", "building"],
   ["units", "Units", "home"],
@@ -27,7 +29,27 @@ const links = [
   ["reports", "Reports", "chart"],
   ["documents", "Document vault", "folder"],
 ];
-const validSections = new Set(links.map(([id]) => id));
+
+const adminLinks = adminNav.map(([id, label, icon]) => [
+  id.replace(/^admin-/, ""),
+  label,
+  icon,
+]);
+
+const roleViews = {
+  owner: {
+    Component: OwnerPage,
+    links: ownerLinks,
+    prefix: "owner",
+    workspace: "MANAGEMENT WORKSPACE",
+  },
+  admin: {
+    Component: AdminPage,
+    links: adminLinks,
+    prefix: "admin",
+    workspace: "PLATFORM ADMINISTRATION",
+  },
+};
 
 function readProperties() {
   try {
@@ -43,6 +65,9 @@ export default function DashboardLayout() {
   const session = getSession();
   const notify = useToast();
   const section = location.pathname.split("/")[2] || "overview";
+  const role = session?.user.role;
+  const roleView = roleViews[role] || roleViews.owner;
+  const validSections = new Set(roleView.links.map(([id]) => id));
   const [data, setData] = useState({
     dashboard: null,
     properties: [],
@@ -116,7 +141,7 @@ export default function DashboardLayout() {
           </div>
         </div>
         <nav aria-label="Management navigation">
-          {links.map(([id, label, icon]) => (
+          {roleView.links.map(([id, label, icon]) => (
             <NavLink
               key={id}
               to={`/app/${id}`}
@@ -134,7 +159,7 @@ export default function DashboardLayout() {
       <main className="dashboard-main">
         <header className="dashboard-topbar">
           <div>
-            <small>MANAGEMENT WORKSPACE</small>
+            <small>{roleView.workspace}</small>
             <b>{session?.user.name || "PROMA"}</b>
           </div>
           <Link to="/">Back to website</Link>
@@ -163,8 +188,8 @@ export default function DashboardLayout() {
             </span>
           </div>
         )}
-        <OwnerPage
-          page={`owner-${section}`}
+        <roleView.Component
+          page={`${roleView.prefix}-${section}`}
           setDialog={() => navigate("/onboarding")}
           notify={notify}
           data={data}
