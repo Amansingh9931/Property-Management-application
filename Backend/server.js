@@ -6,6 +6,7 @@ const prisma = require('./lib/prisma')
 const authRoutes = require('./routes/authRoutes')
 const maintenanceRoutes = require('./routes/maintenanceRoutes')
 const maintenanceController = require('./controllers/maintenanceController')
+const { apiLimiter } = require('./Middleware/rateLimit')
 const app = express()
 const port = process.env.PORT || 4000
 
@@ -17,6 +18,7 @@ if (!secret) {
 
 app.use(cors())
 app.use(express.json({ limit: '5mb' }))
+app.use('/api', apiLimiter)
 
 const valid = (body, fields) => fields.every((field) => body[field] !== undefined && body[field] !== '')
 const audit = (action, entity) => console.info(`[audit] ${new Date().toISOString()} ${action} ${entity}`)
