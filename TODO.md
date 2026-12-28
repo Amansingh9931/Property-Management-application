@@ -122,7 +122,7 @@
 ## Phase 7 - Security, Audit, and Reliability
 
 - [ ] Add Helmet secure headers.
-- [ ] Add rate limiting.
+- [x] Add rate limiting.
 - [ ] Add request-size limits and safe JSON parsing.
 - [ ] Add centralized logging and error monitoring.
 - [ ] Add audit logging for lease, payment, document, and permission changes.
