@@ -67,8 +67,19 @@ const signupLimiter = rateLimit({
   skipSuccessfulRequests: true,
 })
 
+const forgotLimiter = rateLimit({
+  ...commonOptions,
+  windowMs: positiveInteger(
+    process.env.FORGOT_RATE_LIMIT_WINDOW_MS,
+    hour,
+  ),
+  limit: positiveInteger(process.env.FORGOT_RATE_LIMIT_MAX, 5),
+  keyGenerator: authKeyGenerator,
+})
+
 module.exports = {
   apiLimiter,
   authLimiter,
   signupLimiter,
+  forgotLimiter,
 }
