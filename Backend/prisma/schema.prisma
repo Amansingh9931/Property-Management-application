@@ -9,55 +9,69 @@ datasource db {
 }
 
 model User {
-  id                 String               @id @default(cuid())
-  name               String
-  email              String               @unique
-  passwordHash       String?              @map("password_hash")
-  phone              String?
-  role               String               @default("owner")
-  createdAt          DateTime             @default(now()) @map("created_at")
-  updatedAt          DateTime             @updatedAt @map("updated_at")
-  ownedProperties    Property[]           @relation("PropertyOwner")
-  tenantLeases       Lease[]              @relation("LeaseTenant")
-  tenantRequests     MaintenanceRequest[] @relation("MaintenanceTenant")
-  vendorRequests     MaintenanceRequest[] @relation("MaintenanceVendor")
-  notifications      Notification[]
-  auditLogs          AuditLog[]
+  id                     String               @id @default(cuid())
+  name                   String
+  email                  String               @unique
+  passwordHash           String?              @map("password_hash")
+  passwordResetHash      String?              @unique @map("password_reset_hash")
+  passwordResetExpiresAt DateTime?            @map("password_reset_expires_at")
+  phone                  String?
+  role                   String               @default("owner")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+  ownedProperties        Property[]           @relation("PropertyOwner")
+  tenantLeases           Lease[]              @relation("LeaseTenant")
+  tenantRequests         MaintenanceRequest[] @relation("MaintenanceTenant")
+  vendorRequests         MaintenanceRequest[] @relation("MaintenanceVendor")
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  passwordHistory        PasswordHistory[]
 
   @@index([role])
   @@map("users")
 }
 
+model PasswordHistory {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("password_history")
+}
+
 model Property {
-  id         String     @id @default(cuid())
-  ownerId    String     @map("owner_id")
-  name       String
-  address    String
-  type       String
-  amenities  String[]   @default([])
-  photos     String[]   @default([])
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
-  owner      User       @relation("PropertyOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  units      Unit[]
-  expenses   Expense[]
+  id        String    @id @default(cuid())
+  ownerId   String    @map("owner_id")
+  name      String
+  address   String
+  type      String
+  amenities String[]  @default([])
+  photos    String[]  @default([])
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  owner     User      @relation("PropertyOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  units     Unit[]
+  expenses  Expense[]
 
   @@index([ownerId])
   @@map("properties")
 }
 
 model Unit {
-  id         String     @id @default(cuid())
-  propertyId String     @map("property_id")
-  number     String
-  rent       Decimal    @db.Decimal(12, 2)
-  deposit    Decimal    @db.Decimal(12, 2)
-  area       String?
-  status     String     @default("Available")
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
-  property   Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  leases     Lease[]
+  id                  String               @id @default(cuid())
+  propertyId          String               @map("property_id")
+  number              String
+  rent                Decimal              @db.Decimal(12, 2)
+  deposit             Decimal              @db.Decimal(12, 2)
+  area                String?
+  status              String               @default("Available")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  property            Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  leases              Lease[]
   maintenanceRequests MaintenanceRequest[]
 
   @@unique([propertyId, number])
@@ -66,21 +80,21 @@ model Unit {
 }
 
 model Lease {
-  id                String    @id @default(cuid())
-  unitId            String    @map("unit_id")
-  tenantId          String    @map("tenant_id")
-  start             DateTime  @db.Date
-  end               DateTime  @db.Date
-  rent              Decimal   @db.Decimal(12, 2)
-  deposit           Decimal   @db.Decimal(12, 2)
-  status            String    @default("pending")
+  id               String    @id @default(cuid())
+  unitId           String    @map("unit_id")
+  tenantId         String    @map("tenant_id")
+  start            DateTime  @db.Date
+  end              DateTime  @db.Date
+  rent             Decimal   @db.Decimal(12, 2)
+  deposit          Decimal   @db.Decimal(12, 2)
+  status           String    @default("pending")
   escalationClause String?   @map("escalation_clause")
-  terms             String?
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  unit              Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  tenant            User      @relation("LeaseTenant", fields: [tenantId], references: [id], onDelete: Restrict)
-  invoices          Invoice[]
+  terms            String?
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  unit             Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  tenant           User      @relation("LeaseTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  invoices         Invoice[]
 
   @@index([tenantId])
   @@index([unitId])
@@ -92,7 +106,7 @@ model Invoice {
   id            String    @id @default(cuid())
   leaseId       String    @map("lease_id")
   amount        Decimal   @db.Decimal(12, 2)
-  dueDate       DateTime  @db.Date @map("due_date")
+  dueDate       DateTime  @map("due_date") @db.Date
   lateFeeState  String    @default("none") @map("late_fee_state")
   paymentStatus String    @default("pending") @map("payment_status")
   createdAt     DateTime  @default(now()) @map("created_at")
