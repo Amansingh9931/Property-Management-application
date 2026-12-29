@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   clearSession,
+  changePassword,
   deleteProfile,
   getProfile,
   saveSession,
@@ -14,7 +15,11 @@ export default function ProfilePage({ role, notify }) {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: "",
+  });
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -25,7 +30,7 @@ export default function ProfilePage({ role, notify }) {
     getProfile()
       .then((profile) => {
         if (active) {
-          setForm({ name: profile.name, email: profile.email, password: "" });
+          setForm({ name: profile.name, email: profile.email });
           setLoading(false);
         }
       })
@@ -48,11 +53,37 @@ export default function ProfilePage({ role, notify }) {
       const data = await updateProfile({
         name: form.name,
         email: form.email,
-        password: form.password || undefined,
       });
       saveSession(data);
-      setForm({ name: data.user.name, email: data.user.email, password: "" });
+      setForm({ name: data.user.name, email: data.user.email });
       notify("Profile updated.");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function submitPassword(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setError("New passwords do not match.");
+      setSaving(false);
+      return;
+    }
+    try {
+      await changePassword(
+        passwordForm.currentPassword,
+        passwordForm.newPassword,
+      );
+      setPasswordForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      notify("Password changed.");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -109,21 +140,66 @@ export default function ProfilePage({ role, notify }) {
                 }
               />
             </label>
+            {error && <p className="auth-error">{error}</p>}
+            <button className="auth-submit" disabled={saving}>
+              {saving ? "Saving…" : "Save profile"}
+            </button>
+          </form>
+        )}
+        {!loading && (
+          <form
+            className="auth-form"
+            onSubmit={submitPassword}
+            style={{ marginTop: 32, borderTop: "1px solid #e6e8ef", paddingTop: 24 }}
+          >
+            <h2>Change password</h2>
+            <label>
+              Current password
+              <input
+                type="password"
+                required
+                value={passwordForm.currentPassword}
+                onChange={(event) =>
+                  setPasswordForm({
+                    ...passwordForm,
+                    currentPassword: event.target.value,
+                  })
+                }
+              />
+            </label>
             <label>
               New password
               <input
                 type="password"
                 minLength="6"
-                placeholder="Leave blank to keep the current password"
-                value={form.password}
+                required
+                value={passwordForm.newPassword}
                 onChange={(event) =>
-                  setForm({ ...form, password: event.target.value })
+                  setPasswordForm({
+                    ...passwordForm,
+                    newPassword: event.target.value,
+                  })
+                }
+              />
+            </label>
+            <label>
+              Confirm new password
+              <input
+                type="password"
+                minLength="6"
+                required
+                value={passwordForm.confirmPassword}
+                onChange={(event) =>
+                  setPasswordForm({
+                    ...passwordForm,
+                    confirmPassword: event.target.value,
+                  })
                 }
               />
             </label>
             {error && <p className="auth-error">{error}</p>}
             <button className="auth-submit" disabled={saving}>
-              {saving ? "Saving…" : "Save profile"}
+              {saving ? "Saving…" : "Change password"}
             </button>
           </form>
         )}
