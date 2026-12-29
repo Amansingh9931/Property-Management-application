@@ -3,7 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import { dashboardForRole, getProperties, getSession } from "./auth.js";
 import LandingPage from "./pages/LandingPage.jsx";
-import { LoginPage, SignupPage } from "./pages/AuthPages.jsx";
+import {
+  ForgotPasswordPage,
+  LoginPage,
+  ResetPasswordPage,
+  SignupPage,
+} from "./pages/AuthPages.jsx";
 import OnboardingPage from "./pages/OnboardingPage.jsx";
 import OwnerDashboard from "./pages/owner/OwnerDashboard.jsx";
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
@@ -83,6 +88,22 @@ export default function App() {
           element={
             <GuestRoute>
               <SignupPage />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <GuestRoute>
+              <ForgotPasswordPage />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <GuestRoute>
+              <ResetPasswordPage />
             </GuestRoute>
           }
         />
