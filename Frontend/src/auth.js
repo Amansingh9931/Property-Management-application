@@ -156,6 +156,29 @@ export function updateProfile(profile) {
   }).then((body) => body.data);
 }
 
+export function changePassword(currentPassword, newPassword) {
+  const session = getSession();
+  return request("/api/auth/password/change", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session?.token || ""}` },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  }).then((body) => body.data);
+}
+
+export function forgotPassword(email) {
+  return request("/api/auth/password/forgot", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  }).then((body) => body.data);
+}
+
+export function resetPassword(token, password) {
+  return request("/api/auth/password/reset", {
+    method: "POST",
+    body: JSON.stringify({ token, password }),
+  }).then((body) => body.data);
+}
+
 export function deleteProfile() {
   const session = getSession();
   return request("/api/auth/me", {
