@@ -100,25 +100,17 @@ exports.getProfile = async (req, res, next) => {
 
 exports.updateProfile = async (req, res, next) => {
   try {
-    const { name, email, password } = req.body || {}
+    const { name, email } = req.body || {}
     if (!isNonEmptyString(name) || !isNonEmptyString(email)) {
       throw validationError('Name and email are required')
     }
     if (!isValidEmail(email.trim())) {
       throw validationError('A valid email is required')
     }
-    if (password !== undefined && password !== '' && password.length < 6) {
-      throw validationError('Password must be at least 6 characters')
-    }
-
     const data = {
       name: name.trim(),
       email: email.trim().toLowerCase(),
     }
-    if (password) {
-      data.passwordHash = await bcrypt.hash(password, 12)
-    }
-
     const user = await prisma.user.update({
       where: { id: req.user.id || req.user.sub },
       data,
