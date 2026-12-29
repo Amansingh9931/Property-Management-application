@@ -4,6 +4,7 @@ const cors = require('cors')
 const jwt = require('jsonwebtoken')
 const prisma = require('./lib/prisma')
 const authRoutes = require('./routes/authRoutes')
+const passwordRoutes = require('./routes/passwordRoutes')
 const maintenanceRoutes = require('./routes/maintenanceRoutes')
 const maintenanceController = require('./controllers/maintenanceController')
 const { apiLimiter } = require('./Middleware/rateLimit')
@@ -24,6 +25,7 @@ const valid = (body, fields) => fields.every((field) => body[field] !== undefine
 const audit = (action, entity) => console.info(`[audit] ${new Date().toISOString()} ${action} ${entity}`)
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'homewise-api' }))
 app.use('/api/auth', authRoutes)
+app.use('/api/auth/password', passwordRoutes)
 app.use('/api/maintenance', maintenanceRoutes)
 function authorize(...roles) {
   return (req, res, next) => {
